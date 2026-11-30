@@ -15,7 +15,7 @@ from models.refresh_token import RefreshToken
 
 from auth.schemas import UserCreate, UserLogin, Token
 from auth.security import hash_password, verify_password
-from auth.jwt import create_access_token, create_refresh_token, decode_access_token, create_activation_token, get_current_user
+from auth.jwt import create_access_token, create_refresh_token, decode_access_token, create_activation_token, get_current_user, COOKIE_SECURE, FRONTEND_URL
 
 router = APIRouter(
     prefix="/auth",
@@ -64,7 +64,7 @@ def register(user_data: UserCreate, request: Request, db: Session = Depends(get_
 
     # Générer le token JWT d'activation
     activation_token = create_activation_token(user.email)
-    activation_link = f"http://localhost:3000/auth/activate?token={activation_token}"
+    activation_link = f"{FRONTEND_URL}/auth/activate?token={activation_token}"
     print(f"\n🔗 LIEN D'ACTIVATION JWT : {activation_link}\n")
 
     # Envoi de l'email d'activation via Resend
@@ -114,8 +114,8 @@ def register(user_data: UserCreate, request: Request, db: Session = Depends(get_
         "refresh_token": refresh_token,
         "token_type": "bearer"
     })
-    response.set_cookie("access_token", access_token, httponly=True, secure=False, samesite="lax")
-    response.set_cookie("refresh_token", refresh_token, httponly=True, secure=False, samesite="lax")
+    response.set_cookie("access_token", access_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    response.set_cookie("refresh_token", refresh_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
     return response
 
 
@@ -175,8 +175,8 @@ def login(user_data: UserLogin, request: Request, db: Session = Depends(get_db))
             "role": user.role
         }
     })
-    response.set_cookie("access_token", access_token, httponly=True, secure=False, samesite="lax")
-    response.set_cookie("refresh_token", refresh_token, httponly=True, secure=False, samesite="lax")
+    response.set_cookie("access_token", access_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    response.set_cookie("refresh_token", refresh_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
     return response
 
 
@@ -216,7 +216,7 @@ def refresh_token(request: Request, db: Session = Depends(get_db)):
         "access_token": new_access_token,
         "token_type": "bearer"
     })
-    response.set_cookie("access_token", new_access_token, httponly=True, secure=False, samesite="lax")
+    response.set_cookie("access_token", new_access_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
     return response
 
 

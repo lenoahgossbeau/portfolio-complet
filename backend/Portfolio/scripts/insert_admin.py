@@ -17,12 +17,19 @@ import models.refresh_token
 # Connexion à la base
 db: Session = SessionLocal()
 
-# Hachage du mot de passe "admin"
-hashed = bcrypt.hashpw("admin".encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+# Les identifiants viennent de l'environnement : aucun mot de passe dans le code.
+# Exemple (PowerShell) :
+#   $env:ADMIN_EMAIL = "vous@exemple.com"; $env:ADMIN_PASSWORD = "un mot de passe long"
+email = os.getenv("ADMIN_EMAIL")
+password = os.getenv("ADMIN_PASSWORD")
+if not email or not password or len(password) < 12:
+    sys.exit("Définissez ADMIN_EMAIL et ADMIN_PASSWORD (12 caractères minimum).")
+
+hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 # Création de l'utilisateur admin
 admin = models.user.User(
-    email="admin@example.com",
+    email=email,
     password=hashed,
     role="admin",
     status="active"

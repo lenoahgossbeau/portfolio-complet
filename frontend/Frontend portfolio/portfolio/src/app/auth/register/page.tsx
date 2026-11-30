@@ -58,30 +58,17 @@ export default function RegisterPage() {
         );
       }
 
-      // 2. Demander l'envoi de l'email d'activation
-      const activationRes = await fetch(`${API_BASE_URL}/admin/users/activation-link`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          email: formData.email,
-          language: language 
-        })
-      });
+      // 2. L'e-mail d'activation est envoyé directement par le serveur lors de l'inscription.
+      setSuccess(t("registration_success", language));
 
-      if (activationRes.ok) {
-        setSuccess(t("registration_success", language));
-        
-        // Vider le formulaire
-        setFormData({
-          email: '',
-          password: '',
-          confirmPassword: '',
-          first_name: '',
-          last_name: ''
-        });
-      } else {
-        setSuccess(t("registration_success_activate", language));
-      }
+      // Vider le formulaire
+      setFormData({
+        email: '',
+        password: '',
+        confirmPassword: '',
+        first_name: '',
+        last_name: ''
+      });
       
     } catch (err: any) {
       setError(err.message);
