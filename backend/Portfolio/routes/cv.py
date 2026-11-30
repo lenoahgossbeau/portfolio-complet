@@ -3,7 +3,9 @@ from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
+import secrets
 from database import get_db
+from auth.upload_security import validate_pdf
 from auth.dependencies import get_current_user
 from models.user import User
 from models.profile import Profile
@@ -53,20 +55,12 @@ def upload_cv(
     current_user: User = Depends(get_current_user)
 ):
     """Télécharge un CV pour le chercheur connecté"""
-    # Vérifier que c'est un PDF
-    if not file.filename.endswith('.pdf'):
-        raise HTTPException(status_code=400, detail="Seuls les fichiers PDF sont acceptés")
-    
-    # Vérifier la taille du fichier (max 5MB)
-    file.file.seek(0, 2)
-    size = file.file.tell()
-    file.file.seek(0)
-    if size > 5 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Le fichier ne doit pas dépasser 5MB")
+    # Vérifier le contenu réel (signature %PDF-) et la taille (5 Mo max)
+    validate_pdf(file)
     
     # Générer un nom de fichier unique
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"cv_{current_user.id}_{timestamp}.pdf"
+    filename = f"cv_{current_user.id}_{timestamp}_{secrets.token_hex(4)}.pdf"
     filepath = os.path.join(UPLOAD_DIR, filename)
     
     # Sauvegarder le fichier
@@ -74,7 +68,7 @@ def upload_cv(
         with open(filepath, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur lors de l'envoi du fichier.")
     
     # Mettre à jour le profil avec le chemin du CV
     profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()

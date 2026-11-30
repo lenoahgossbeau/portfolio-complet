@@ -4,7 +4,9 @@ from pydantic import BaseModel
 from typing import Optional
 from models.profile import Profile
 from models.audit import Audit
+import secrets
 from database import get_db
+from auth.upload_security import validated_image_extension, PHOTO_MAX_BYTES
 from auth.dependencies import get_current_user
 from models.user import User
 import os
@@ -85,25 +87,17 @@ def upload_photo(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    if not file.content_type.startswith('image/'):
-        raise HTTPException(status_code=400, detail="Seuls les fichiers image sont acceptés")
-    
-    file.file.seek(0, 2)
-    size = file.file.tell()
-    file.file.seek(0)
-    if size > 2 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="L'image ne doit pas dépasser 2MB")
-    
+    extension = validated_image_extension(file, PHOTO_MAX_BYTES)
+
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    extension = file.filename.split('.')[-1]
-    filename = f"photo_{current_user.id}_{timestamp}.{extension}"
+    filename = f"photo_{current_user.id}_{timestamp}_{secrets.token_hex(4)}.{extension}"
     filepath = os.path.join(PHOTO_UPLOAD_DIR, filename)
     
     try:
         with open(filepath, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur lors de l'upload: {str(e)}")
+        raise HTTPException(status_code=500, detail="Erreur lors de l'envoi du fichier.")
     
     profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
     if not profile:
