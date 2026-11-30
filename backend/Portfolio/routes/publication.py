@@ -6,7 +6,9 @@ from fastapi import (
     File,
 )
 from sqlalchemy.orm import Session
+import secrets
 from database import get_db
+from auth.upload_security import validated_image_extension
 from models.publication import Publication
 from models.comment import Comment
 from models.audit import Audit
@@ -58,18 +60,8 @@ def upload_publication_image(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user)
 ):
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Seules les images sont acceptées.")
-
-    file.file.seek(0, 2)
-    size = file.file.tell()
-    file.file.seek(0)
-
-    if size > 5 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Image trop volumineuse.")
-
-    extension = os.path.splitext(file.filename)[1]
-    filename = f"publication_{current_user.id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}{extension}"
+    extension = validated_image_extension(file)
+    filename = f"publication_{current_user.id}_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{secrets.token_hex(4)}.{extension}"
     filepath = os.path.join(PUBLICATION_UPLOAD_DIR, filename)
 
     with open(filepath, "wb") as buffer:

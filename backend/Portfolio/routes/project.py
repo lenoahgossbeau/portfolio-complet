@@ -13,7 +13,9 @@ import os
 import shutil
 from datetime import datetime
 
+import secrets
 from database import get_db
+from auth.upload_security import validated_image_extension
 from models.project import Project
 from models.user import User
 from models.profile import Profile
@@ -48,28 +50,12 @@ def upload_project_image(
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user)
 ):
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=400,
-            detail="Seules les images sont acceptées."
-        )
-
-    file.file.seek(0, 2)
-    size = file.file.tell()
-    file.file.seek(0)
-
-    if size > 5 * 1024 * 1024:
-        raise HTTPException(
-            status_code=400,
-            detail="L'image ne doit pas dépasser 5 MB."
-        )
-
-    extension = os.path.splitext(file.filename)[1]
+    extension = validated_image_extension(file)
 
     filename = (
         f"project_{current_user.id}_"
-        f"{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-        f"{extension}"
+        f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{secrets.token_hex(4)}"
+        f".{extension}"
     )
 
     filepath = os.path.join(PROJECT_UPLOAD_DIR, filename)
@@ -80,7 +66,7 @@ def upload_project_image(
     except Exception as e:
         raise HTTPException(
             status_code=500,
-            detail=f"Erreur upload : {str(e)}"
+            detail="Erreur lors de l'envoi du fichier."
         )
 
     return {
