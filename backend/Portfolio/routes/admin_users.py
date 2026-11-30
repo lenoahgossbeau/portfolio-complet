@@ -142,7 +142,8 @@ def create_user(
     if not is_admin_role:
         from auth.jwt import create_activation_token
         token = create_activation_token(new_user.email)
-        activation_link = f"http://localhost:3000/auth/activate?token={token}"
+        from auth.jwt import FRONTEND_URL
+        activation_link = f"{FRONTEND_URL}/auth/activate?token={token}"
         print(f"\n🔗 LIEN D'ACTIVATION POUR {new_user.email} :\n{activation_link}\n")
         return {"message": "Chercheur créé avec succès.", "user_id": new_user.id}
     else:

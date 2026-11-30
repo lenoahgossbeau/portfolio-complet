@@ -6,6 +6,8 @@ from models.profile import Profile
 from models.audit import Audit
 from database import get_db
 from auth.dependencies import get_current_admin
+from auth.jwt import create_activation_token, FRONTEND_URL
+from email_service import send_activation_email_brevo
 import bcrypt
 import re  # ✅ AJOUTÉ pour générer les slugs
 
@@ -35,8 +37,10 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
     new_user = User(
         email=user.email,
         password=hashed_pw,
-        role=user.role or "researcher",
-        status=user.status or "pending",
+        # Jamais pris dans la requête : une inscription publique crée toujours
+        # un chercheur en attente d'activation.
+        role="researcher",
+        status="pending",
         slug=generate_slug(user.email)  # ✅ SLUG GÉNÉRÉ AUTOMATIQUEMENT
     )
     db.add(new_user)
@@ -48,7 +52,8 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
         user_id=new_user.id,
         email=user.email,
         first_name=user.first_name if hasattr(user, 'first_name') else "",
-        last_name=user.last_name if hasattr(user, 'last_name') else ""
+        last_name=user.last_name if hasattr(user, 'last_name') else "",
+        grade="Non spécifié"  # colonne NOT NULL : sans valeur, l'inscription échouait
     )
     db.add(new_profile)
     db.commit()
@@ -60,6 +65,15 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
     )
     db.add(audit_log)
     db.commit()
+
+    # E-mail d'activation envoyé par le serveur : le navigateur n'a plus besoin
+    # (et n'a plus le droit) de demander un lien d'activation.
+    try:
+        token = create_activation_token(new_user.email)
+        link = f"{FRONTEND_URL}/auth/activate?token={token}"
+        send_activation_email_brevo(new_user.email, link, getattr(user, "first_name", "") or "")
+    except Exception:
+        print("Erreur lors de l'envoi de l'e-mail d'activation")
 
     return new_user
 

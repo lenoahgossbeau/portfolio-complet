@@ -1,4 +1,5 @@
 # email_service.py
+import html
 import requests
 import os
 from dotenv import load_dotenv
@@ -28,7 +29,7 @@ def send_activation_email_brevo(to_email: str, activation_link: str, first_name:
     <html>
     <body>
         <h1>Bienvenue sur InchTechs !</h1>
-        <p>Bonjour {first_name if first_name else 'cher chercheur'},</p>
+        <p>Bonjour {html.escape(first_name) if first_name else 'cher chercheur'},</p>
         <p>Cliquez sur le lien ci-dessous pour activer votre compte :</p>
         <a href="{activation_link}">Activer mon compte</a>
         <p>Lien : {activation_link}</p>
@@ -47,12 +48,12 @@ def send_activation_email_brevo(to_email: str, activation_link: str, first_name:
     }
 
     try:
-        response = requests.post(url, json=payload, headers=headers)
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
         if response.status_code == 201:
             print(f"✅ Email d'activation envoyé avec succès à {to_email} via Brevo (API REST)")
             return True
         else:
-            print(f"❌ Erreur Brevo (API REST): {response.status_code} - {response.text}")
+            print(f"❌ Erreur Brevo (API REST): {response.status_code}")
             return False
     except Exception as e:
         print(f"❌ Erreur lors de l'envoi de l'email: {e}")

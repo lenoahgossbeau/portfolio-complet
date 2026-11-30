@@ -15,7 +15,32 @@ from models.user import User
 # ======================
 # CONFIG JWT (ENV)
 # ======================
-SECRET_KEY = os.getenv("SECRET_KEY", "SUPER_SECRET_KEY")
+def _is_production() -> bool:
+    """Vrai sur Render ou quand ENV vaut production/prod."""
+    return bool(os.getenv("RENDER")) or os.getenv("ENV", "local").lower() in ("production", "prod")
+
+
+def get_required_secret(name: str) -> str:
+    """Lit un secret dans l'environnement.
+
+    En production, il est obligatoire : on refuse de démarrer plutôt que d'utiliser
+    une valeur connue de tous. En développement ou en test, on génère une clé
+    aléatoire pour le processus (les sessions sont perdues au redémarrage).
+    """
+    value = os.getenv(name)
+    if value:
+        return value
+    if _is_production():
+        raise RuntimeError(f"{name} doit être défini en production.")
+    import secrets
+    return secrets.token_urlsafe(48)
+
+
+SECRET_KEY = get_required_secret("SECRET_KEY")
+# Cookies : Secure par défaut en production, désactivable explicitement pour le HTTP local.
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true" if _is_production() else "false").lower() == "true"
+# URL publique du frontend, utilisée dans les liens envoyés par e-mail.
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
 ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 15))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", 7))

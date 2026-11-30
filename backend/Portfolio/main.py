@@ -96,8 +96,11 @@ try:
     # ===================== AUTH =====================
     from auth.jwt import (
         get_current_user,
-        get_current_user_optional
+        get_current_user_optional,
+        get_required_secret,
+        COOKIE_SECURE,
     )
+    from auth.dependencies import get_current_admin
 
     # ===================== APP =====================
     app = FastAPI(
@@ -165,7 +168,7 @@ try:
     # ===================== MIDDLEWARE =====================
     app.add_middleware(
         SessionMiddleware,
-        secret_key=os.getenv("SESSION_SECRET_KEY", "dev_session_secret")
+        secret_key=get_required_secret("SESSION_SECRET_KEY")
     )
 
     # ===================== STATIC & TEMPLATES =====================
@@ -210,11 +213,13 @@ try:
     WINDOW = 60
     requests_counter = defaultdict(list)
 
-    @app.get("/test/reset-rate-limiter")
-    def reset_rate_limiter():
-        """Réinitialise le rate limiter pour les tests"""
-        requests_counter.clear()
-        return {"message": "Rate limiter réinitialisé"}
+    if TEST_MODE:
+        # Route disponible uniquement pendant les tests : jamais exposée en production.
+        @app.get("/test/reset-rate-limiter")
+        def reset_rate_limiter():
+            """Réinitialise le rate limiter pour les tests"""
+            requests_counter.clear()
+            return {"message": "Rate limiter réinitialisé"}
 
     @app.middleware("http")
     async def rate_limiter(request: Request, call_next):
@@ -635,7 +640,7 @@ try:
             traceback.print_exc()
             return JSONResponse(
                 status_code=500,
-                content={"error": f"Erreur lors de l'envoi: {str(e)}"}
+                content={"error": "Erreur lors de l'envoi du message. Réessayez plus tard."}
             )
 
     # ===================== LOGIN PAGE (GET) =====================
@@ -702,13 +707,13 @@ try:
                 "token_type": "bearer",
                 "user": {"id": user.id, "email": user.email, "role": user.role}
             })
-            response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, max_age=7*24*60*60, secure=False, samesite="lax")
-            response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=15*60, secure=False, samesite="lax")
+            response.set_cookie(key="refresh_token", value=refresh_token, httponly=True, max_age=7*24*60*60, secure=COOKIE_SECURE, samesite="lax")
+            response.set_cookie(key="access_token", value=access_token, httponly=True, max_age=15*60, secure=COOKIE_SECURE, samesite="lax")
             return response
 
         except Exception as e:
             traceback.print_exc()
-            return JSONResponse(status_code=500, content={"detail": f"Erreur interne: {str(e)}"})
+            return JSONResponse(status_code=500, content={"detail": "Erreur interne du serveur"})
 
     # ===================== MESSAGES =====================
     @app.get("/messages", response_class=HTMLResponse)
@@ -846,7 +851,7 @@ try:
             db.execute(text("SELECT 1"))
             db_status = "connected"
         except Exception as e:
-            db_status = f"error: {str(e)}"
+            db_status = "error"
 
         return {
             "status": "healthy",
@@ -983,41 +988,32 @@ try:
         return {"query": q, "count": len(results), "results": results}
 
     # ===================== INIT DB (for Render) =====================
+    # Réservé aux administrateurs. Aucun compte n'est créé ici : le premier
+    # administrateur se crée avec scripts/insert_admin.py (mot de passe fourni
+    # par la variable d'environnement ADMIN_PASSWORD), jamais avec un mot de
+    # passe écrit dans le code.
     @app.post("/admin/init-db")
-    def init_database(db: Session = Depends(get_db)):
+    def init_database(current_admin=Depends(get_current_admin)):
         try:
-            from auth.security import hash_password
-            from models.user import User
             from database import Base, engine
 
             Base.metadata.create_all(bind=engine)
-
-            admin = db.query(User).filter(User.email == 'admin@test.com').first()
-            if not admin:
-                admin = User(
-                    email='admin@test.com',
-                    password=hash_password('admin123'),
-                    role='admin',
-                    status='active'
-                )
-                db.add(admin)
-                db.commit()
-                return {"message": "Base initialisée avec succès", "admin_created": True}
-            else:
-                return {"message": "Base déjà initialisée", "admin_exists": True}
-        except Exception as e:
-            return JSONResponse(status_code=500, content={"error": str(e)})
+            return {"message": "Tables créées (celles qui existaient déjà sont inchangées)"}
+        except Exception:
+            traceback.print_exc()
+            return JSONResponse(status_code=500, content={"error": "Erreur interne du serveur"})
 
     # ===================== INIT CV TABLES (for Render) =====================
     @app.post("/admin/init-cv-tables")
-    def create_cv_tables():
+    def create_cv_tables(current_admin=Depends(get_current_admin)):
         try:
             from models.cv import Base
             from database import engine
             Base.metadata.create_all(bind=engine)
             return {"message": "Tables CV créées avec succès"}
-        except Exception as e:
-            return JSONResponse(status_code=500, content={"error": str(e)})
+        except Exception:
+            traceback.print_exc()
+            return JSONResponse(status_code=500, content={"error": "Erreur interne du serveur"})
 
     print("✅ Application FastAPI configurée avec succès!")
 
@@ -1030,11 +1026,11 @@ except Exception as e:
 
     @app.get("/ping")
     def ping_fallback():
-        return {"message": "pong", "mode": "secours", "error": str(e)}
+        return {"message": "pong", "mode": "secours"}
 
     @app.get("/health")
     def health_fallback():
-        return {"status": "degraded", "error": str(e)}
+        return {"status": "degraded"}
 
 if __name__ == "__main__":
     import uvicorn
