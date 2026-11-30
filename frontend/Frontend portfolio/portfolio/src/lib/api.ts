@@ -1,3 +1,5 @@
+import { markSignedOut } from "@/lib/authFetch";
+
 // Utiliser l'URL de production si on est sur Render
 const isProduction = process.env.NODE_ENV === "production";
 const PROD_API_URL = "https://portfolio-api-3886.onrender.com";
@@ -47,7 +49,7 @@ export async function fetchWithAuth(
   });
 
   if (response.status === 401) {
-    localStorage.removeItem("access_token");
+    markSignedOut();
     window.location.href = "/auth/login";
     throw new Error("Session expirée");
   }
@@ -71,6 +73,7 @@ export async function logout() {
   await fetch(`${API_BASE_URL}/auth/logout`, {
     method: "POST",
   });
+  markSignedOut();
 }
 
 // ===================== PROJECTS =====================

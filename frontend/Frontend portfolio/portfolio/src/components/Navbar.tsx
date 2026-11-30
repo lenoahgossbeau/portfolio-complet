@@ -7,6 +7,7 @@ import Hamburger from 'hamburger-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { API_ENDPOINTS } from '@/lib/api';
+import { markSignedOut } from '@/lib/authFetch';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/locales/translations';
 
@@ -98,24 +99,12 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     try {
-      const refreshToken = localStorage.getItem('refresh_token');
-
-      if (refreshToken) {
-        await fetch(API_ENDPOINTS.logout, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            refresh_token: refreshToken,
-          }),
-        });
-      }
+      // Le serveur lit le cookie de session, révoque le jeton et efface les cookies.
+      await fetch(API_ENDPOINTS.logout, { method: 'POST' });
     } catch (error) {
       console.error('Erreur lors de la déconnexion:', error);
     } finally {
-      localStorage.removeItem('access_token');
-      localStorage.removeItem('refresh_token');
+      markSignedOut();
 
       setIsLoggedIn(false);
 

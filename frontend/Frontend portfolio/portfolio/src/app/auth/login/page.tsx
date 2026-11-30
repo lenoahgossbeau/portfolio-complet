@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { API_ENDPOINTS } from '@/lib/api';
+import { markSignedIn } from '@/lib/authFetch';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/locales/translations';
 import Navbar from '@/components/Navbar';
@@ -34,9 +35,9 @@ export default function LoginPage() {
 
       const data = await res.json();
       
-      // Stocker le token
-      localStorage.setItem('access_token', data.access_token);
-      localStorage.setItem('refresh_token', data.refresh_token);
+      // Les vrais jetons sont dans des cookies HttpOnly posés par le serveur.
+      // On ne garde qu'un marqueur de session sans valeur de sécurité.
+      markSignedIn();
       
       // Décoder le token pour connaître le rôle
       const payload = JSON.parse(atob(data.access_token.split('.')[1]));

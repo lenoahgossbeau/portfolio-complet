@@ -4,6 +4,7 @@ import os
 
 from jose import JWTError, jwt
 from fastapi import Depends, HTTPException, status, Request
+from fastapi.responses import Response
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from datetime import timezone
@@ -45,7 +46,62 @@ ALGORITHM = os.getenv("ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 15))
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", 7))
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+# SameSite : "none" est nécessaire quand le frontend et l'API sont sur deux sites différents
+# (ex. deux sous-domaines onrender.com). Il impose Secure, donc HTTPS.
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "none" if _is_production() else "lax").lower()
+if COOKIE_SAMESITE not in ("lax", "strict", "none"):
+    COOKIE_SAMESITE = "lax"
+if COOKIE_SAMESITE == "none":
+    COOKIE_SECURE = True
+
+CSRF_HEADER = "x-requested-with"
+CSRF_VALUE = "portfolio"
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def set_auth_cookies(response: Response, access_token: str, refresh_token: Optional[str] = None) -> None:
+    """Pose les jetons dans des cookies HttpOnly : le JavaScript de la page ne peut pas les lire."""
+    response.set_cookie(
+        "access_token", access_token, httponly=True, secure=COOKIE_SECURE,
+        samesite=COOKIE_SAMESITE, max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60, path="/",
+    )
+    if refresh_token:
+        response.set_cookie(
+            "refresh_token", refresh_token, httponly=True, secure=COOKIE_SECURE,
+            samesite=COOKIE_SAMESITE, max_age=REFRESH_TOKEN_EXPIRE_DAYS * 86400, path="/auth",
+        )
+
+
+def clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie("access_token", path="/", secure=COOKIE_SECURE, httponly=True, samesite=COOKIE_SAMESITE)
+    response.delete_cookie("refresh_token", path="/auth", secure=COOKIE_SECURE, httponly=True, samesite=COOKIE_SAMESITE)
+
+
+class BearerOrCookie(OAuth2PasswordBearer):
+    """Lit le jeton dans l'en-tête Authorization, sinon dans le cookie HttpOnly.
+
+    Quand le jeton vient du cookie, le navigateur l'envoie tout seul, y compris depuis un
+    autre site : pour les requêtes qui modifient des données, on exige donc un en-tête
+    personnalisé (qu'un site tiers ne peut pas ajouter sans autorisation CORS) : protection CSRF.
+    """
+
+    async def __call__(self, request: Request) -> Optional[str]:
+        header = request.headers.get("Authorization")
+        if header and header.lower().startswith("bearer "):
+            return header[7:].strip()
+        token = request.cookies.get("access_token")
+        if token:
+            if request.method not in _SAFE_METHODS and request.headers.get(CSRF_HEADER) != CSRF_VALUE:
+                raise HTTPException(status_code=403, detail="Requête refusée (en-tête de sécurité manquant)")
+            return token
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
+oauth2_scheme = BearerOrCookie(tokenUrl="/auth/login")
 
 # ======================
 # CRÉATION ACCESS TOKEN
