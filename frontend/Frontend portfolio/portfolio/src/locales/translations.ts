@@ -6,6 +6,21 @@ type Translations = {
 };
 
 export const translations: Translations = {
+  // Mot de passe oublié
+  'forgot_password_link': { fr: 'Mot de passe oublié ?', en: 'Forgot your password?' },
+  'forgot_password_title': { fr: 'Mot de passe oublié', en: 'Forgot password' },
+  'forgot_password_intro': { fr: "Saisissez votre adresse e-mail : si un compte existe, vous recevrez un lien pour choisir un nouveau mot de passe.", en: 'Enter your email address: if an account exists, you will receive a link to choose a new password.' },
+  'forgot_password_send': { fr: 'Envoyer le lien', en: 'Send the link' },
+  'forgot_password_sending': { fr: 'Envoi...', en: 'Sending...' },
+  'forgot_password_sent': { fr: "Si un compte correspond à cette adresse, un e-mail vient d'être envoyé. Le lien est valable 30 minutes.", en: 'If an account matches this address, an email has just been sent. The link is valid for 30 minutes.' },
+  'reset_password_title': { fr: 'Nouveau mot de passe', en: 'New password' },
+  'reset_password_submit': { fr: 'Enregistrer le mot de passe', en: 'Save password' },
+  'reset_password_saving': { fr: 'Enregistrement...', en: 'Saving...' },
+  'reset_password_done': { fr: 'Mot de passe mis à jour. Vous pouvez vous connecter.', en: 'Password updated. You can now log in.' },
+  'reset_password_missing_token': { fr: 'Lien invalide. Refaites une demande de réinitialisation.', en: 'Invalid link. Please request a new reset.' },
+  'reset_password_too_short': { fr: 'Le mot de passe doit contenir au moins 8 caractères.', en: 'The password must be at least 8 characters long.' },
+  'back_to_login': { fr: 'Retour à la connexion', en: 'Back to login' },
+
   // Navbar
   'nav_home': { fr: 'Accueil', en: 'Home' },
   'nav_about': { fr: 'À propos', en: 'About' },

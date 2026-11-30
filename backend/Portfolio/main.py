@@ -76,6 +76,7 @@ try:
     from routes.researcher_dashboard import router as researcher_dashboard_router
     from routes.contact import router as contact_router
     from auth.router import router as auth_router
+    from routes.password_reset import router as password_reset_router
     from routes.admin import admin_router
     from routes.admin_users import admin_users_router
     from routes.cours import router as cours_router
@@ -314,6 +315,7 @@ try:
 
     # ===================== ROUTERS =====================
     app.include_router(auth_router)
+    app.include_router(password_reset_router)
     app.include_router(user_router, prefix="/users", tags=["Users"])
     app.include_router(profile_router, tags=["Profiles"])
     app.include_router(publication_router, prefix="/publications", tags=["Publications"])
