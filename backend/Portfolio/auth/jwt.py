@@ -58,6 +58,7 @@ def create_access_token(user_id: int, role: str, expires_delta: Optional[timedel
     payload = {
         "sub": str(user_id),   # ⚠️ ID utilisateur
         "role": role,          # ⚠️ rôle ajouté
+        "type": "access",
         "exp": expire
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
@@ -73,9 +74,32 @@ def create_refresh_token(user_id: int, role: str, expires_delta: Optional[timede
     payload = {
         "sub": str(user_id),
         "role": role,
+        "type": "refresh",
         "exp": expire
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def is_account_usable(user: User) -> bool:
+    """Un compte peut s'authentifier seulement s'il est activé et actif (même règle que le login)."""
+    return user.status == "active" and bool(user.is_active)
+
+
+def _user_id_from_access_payload(payload: dict) -> Optional[int]:
+    """Extrait l'id d'un jeton d'accès, ou None si ce n'en est pas un.
+
+    Les jetons de renouvellement et d'activation ne donnent jamais accès à l'API.
+    (Les anciens jetons sans champ « type » restent acceptés le temps qu'ils expirent.)
+    """
+    if payload.get("type") not in (None, "access"):
+        return None
+    sub = payload.get("sub")
+    if sub is None:
+        return None
+    try:
+        return int(sub)
+    except (TypeError, ValueError):
+        return None
 
 # ======================
 # USER OBLIGATOIRE (API protégée)
@@ -93,14 +117,15 @@ def get_current_user(
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = payload.get("sub")
-        if not user_id:
-            raise credentials_exception
     except JWTError:
         raise credentials_exception
 
-    user = db.query(User).filter(User.id == int(user_id)).first()
-    if not user:
+    user_id = _user_id_from_access_payload(payload)
+    if user_id is None:
+        raise credentials_exception
+
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user or not is_account_usable(user):
         raise credentials_exception
 
     return user
@@ -119,13 +144,15 @@ def get_current_user_optional(
 
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = payload.get("sub")
-        if not user_id:
-            return None
     except JWTError:
         return None
 
-    return db.query(User).filter(User.id == int(user_id)).first()
+    user_id = _user_id_from_access_payload(payload)
+    if user_id is None:
+        return None
+
+    user = db.query(User).filter(User.id == user_id).first()
+    return user if user and is_account_usable(user) else None
 
 # ======================
 # DÉCODAGE SIMPLE

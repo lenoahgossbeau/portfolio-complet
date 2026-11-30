@@ -38,7 +38,8 @@ def test_csrf_protection(client, db):
         email="testuser2@example.com",
         password=hash_password("test"),
         role="user",
-        status="active"
+        status="active",
+        is_active=True
     )
     db.add(test_user)
     db.commit()

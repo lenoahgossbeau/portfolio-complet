@@ -215,7 +215,6 @@ def get_public_researcher_by_slug(
     return {
 
         "id": user.id,
-        "email": user.email,
         "slug": user.slug,
 
         "name": name,
@@ -619,7 +618,6 @@ def get_public_researcher_by_id(
     return {
 
         "id": user.id,
-        "email": user.email,
         "slug": user.slug,
 
         "name": name,

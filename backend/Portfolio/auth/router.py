@@ -190,14 +190,18 @@ def refresh_token(request: Request, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Refresh token manquant")
 
     payload = decode_access_token(refresh_token)
-    if not payload:
+    if not payload or payload.get("type") not in (None, "refresh"):
         raise HTTPException(status_code=401, detail="Refresh token invalide ou expiré")
 
     db_token = db.query(RefreshToken).filter_by(token=refresh_token, revoked=False).first()
     if not db_token:
         raise HTTPException(status_code=401, detail="Refresh token révoqué ou inexistant")
 
-    if db_token.expires_at and db_token.expires_at < datetime.now(timezone.utc):
+    # La colonne est sans fuseau horaire : on la lit comme de l'UTC avant de comparer.
+    expires_at = db_token.expires_at
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at and expires_at < datetime.now(timezone.utc):
         db_token.revoked = True
         db.commit()
         raise HTTPException(status_code=401, detail="Refresh token expiré")
@@ -205,6 +209,12 @@ def refresh_token(request: Request, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == db_token.user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur introuvable")
+
+    # Un compte désactivé ou suspendu ne peut plus renouveler sa session.
+    if user.status != "active" or not user.is_active:
+        db_token.revoked = True
+        db.commit()
+        raise HTTPException(status_code=403, detail="Compte désactivé")
 
     new_access_token = create_access_token(
         user_id=user.id,
