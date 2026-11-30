@@ -5,6 +5,9 @@ from sqlalchemy.orm import Session
 from typing import List
 
 from database import get_db
+from auth.jwt import get_current_user
+from auth.ownership import ensure_can_edit_profile
+from models.user import User
 from models.distinction import Distinction
 from schemas.distinction import (
     DistinctionCreate,
@@ -22,7 +25,9 @@ router = APIRouter(
 def create_distinction(
     distinction: DistinctionCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
+    ensure_can_edit_profile(db, current_user, distinction.profile_id)
     new_distinction = Distinction(
         **distinction.model_dump()
     )
@@ -66,6 +71,7 @@ def update_distinction(
     id: int,
     distinction: DistinctionUpdate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     db_distinction = (
         db.query(Distinction)
@@ -79,9 +85,13 @@ def update_distinction(
             detail="Distinction non trouvée",
         )
 
+    ensure_can_edit_profile(db, current_user, db_distinction.profile_id)
     update_data = distinction.model_dump(
         exclude_unset=True
     )
+    # Déplacer une distinction vers un autre profil exige aussi d'en être propriétaire.
+    if update_data.get("profile_id") is not None:
+        ensure_can_edit_profile(db, current_user, update_data["profile_id"])
 
     for key, value in update_data.items():
         setattr(db_distinction, key, value)
@@ -96,6 +106,7 @@ def update_distinction(
 def delete_distinction(
     id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     db_distinction = (
         db.query(Distinction)
@@ -109,6 +120,7 @@ def delete_distinction(
             detail="Distinction non trouvée",
         )
 
+    ensure_can_edit_profile(db, current_user, db_distinction.profile_id)
     db.delete(db_distinction)
     db.commit()
 
