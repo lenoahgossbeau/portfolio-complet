@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+import { API_BASE_URL } from "@/lib/api";
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,8 +26,6 @@ export async function GET(request: NextRequest) {
 
     const backendUrl =
       `${API_BASE_URL}/cv/view/${numericUserId}`;
-
-    console.log("CV PROXY →", backendUrl);
 
     const response = await fetch(backendUrl, {
       cache: "no-store",

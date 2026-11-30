@@ -13,11 +13,11 @@ export default function PublicNavbar() {
   };
 
   const goToLogin = () => {
-    window.location.href = 'http://localhost:3000/auth/login';
+    window.location.href = '/auth/login';
   };
 
   const goToRegister = () => {
-    window.location.href = 'http://localhost:3000/auth/register';
+    window.location.href = '/auth/register';
   };
 
   const switchToFrench = () => {

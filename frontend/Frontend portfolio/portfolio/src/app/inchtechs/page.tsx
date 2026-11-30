@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Navbar from '@/components/Navbar';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/locales/translations';
+import { API_BASE_URL } from '@/lib/api';
 
 interface Researcher {
   id: number;
@@ -23,7 +24,7 @@ export default function InchtechsHomePage() {
     const fetchResearchers = async () => {
       try {
         // ✅ URL CORRIGÉE - utilise le bon endpoint du backend
-        const response = await fetch('http://localhost:8000/researcher/public/list');
+        const response = await fetch(`${API_BASE_URL}/researcher/public/list`);
         const data = await response.json();
         setFeaturedResearchers(data.slice(0, 6));
       } catch (error) {
