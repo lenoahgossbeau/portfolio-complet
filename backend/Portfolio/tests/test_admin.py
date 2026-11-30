@@ -40,21 +40,24 @@ def create_test_data(db: Session):
         email="superadmin@test.com",
         password=simple_hash("pass123"),
         role="super_admin",
-        status="active"
+        status="active",
+        is_active=True
     )
 
     admin = User(
         email="admin@test.com",
         password=simple_hash("pass123"),
         role="admin",
-        status="active"
+        status="active",
+        is_active=True
     )
 
     user = User(
         email="user@test.com",
         password=simple_hash("pass123"),
         role="user",
-        status="active"
+        status="active",
+        is_active=True
     )
 
     db.add_all([super_admin, admin, user])

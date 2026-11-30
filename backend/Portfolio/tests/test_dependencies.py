@@ -10,7 +10,8 @@ def test_get_current_user(client, db):
         email="testuser@example.com",
         password=hash_password("test"),  # Mot de passe court
         role="user",
-        status="active"
+        status="active",
+        is_active=True
     )
     db.add(test_user)
     db.commit()

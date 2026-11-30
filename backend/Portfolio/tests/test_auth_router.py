@@ -19,7 +19,8 @@ def make_user(db, email="user@test.com", role="researcher", status="active") -> 
         email=email,
         password=security.hash_password("Test1234!"),
         role=role,
-        status=status
+        status=status,
+        is_active=(status == "active")
     )
     db.add(user)
     db.commit()
@@ -28,9 +29,9 @@ def make_user(db, email="user@test.com", role="researcher", status="active") -> 
 
 
 def make_refresh_token(db, user_id: int, revoked: bool = False) -> RefreshToken:
-    """CORRECTION: Utiliser la même fonction create_access_token que l'application"""
-    from auth.jwt import create_access_token
-    token_str = create_access_token(
+    """CORRECTION: Utiliser la même fonction create_refresh_token que l'application"""
+    from auth.jwt import create_refresh_token
+    token_str = create_refresh_token(
         user_id=user_id,
         role="researcher",
         expires_delta=timedelta(days=7)

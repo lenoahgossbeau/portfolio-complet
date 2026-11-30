@@ -75,7 +75,7 @@ export default function PublicResearcherPage({
           name: form.name,
           email: form.email,
           message: form.message,
-          recipient_email: profile?.email,
+          recipient_id: profile?.id,
         }),
       });
 

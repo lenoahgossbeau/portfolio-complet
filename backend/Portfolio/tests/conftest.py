@@ -113,7 +113,8 @@ def admin_token(client, db):
         email="admin@test.com",
         password=mock_hash_password("Admin123!"),  # Utiliser explicitement le mock
         role="admin",
-        status="active"
+        status="active",
+        is_active=True
     )
     
     db.add(admin_user)
