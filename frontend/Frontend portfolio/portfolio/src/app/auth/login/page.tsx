@@ -114,6 +114,15 @@ export default function LoginPage() {
               </button>
             </div>
 
+            <div className="text-center">
+              <Link
+                href="/auth/forgot-password"
+                className="text-sm text-indigo-600 hover:text-indigo-500"
+              >
+                {t('forgot_password_link', language)}
+              </Link>
+            </div>
+
             <div className="text-center mt-4">
               <Link
                 href="/auth/register"

@@ -282,8 +282,11 @@ def change_password(
         raise HTTPException(status_code=401, detail="Mot de passe actuel incorrect")
     
     # Hacher le nouveau mot de passe
-    new_hashed = bcrypt.hashpw(request.new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-    current_user.password = new_hashed
+    from routes.password_reset import validate_new_password
+    validate_new_password(request.new_password)
+    current_user.password = hash_password(request.new_password)
+    # Les autres sessions ouvertes sont fermées.
+    db.query(RefreshToken).filter(RefreshToken.user_id == current_user.id).update({"revoked": True})
     db.commit()
     
     return {"message": "Mot de passe mis à jour avec succès"}
