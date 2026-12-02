@@ -46,14 +46,13 @@ def generate_invoice(
     # ==========================
     logo_path = os.path.join(
         os.path.dirname(os.path.dirname(__file__)),
-        "portfolio",
-        "src",
-        "assets",
-        "inchtechs_logo.jpeg"
+        "static",
+        "img",
+        "logo.png"
     )
 
     if os.path.exists(logo_path):
-        logo = Image(logo_path, width=4*cm, height=4*cm)
+        logo = Image(logo_path, width=4*cm, height=4*cm, kind="proportional")
         logo.hAlign = "CENTER"
         story.append(logo)
 
