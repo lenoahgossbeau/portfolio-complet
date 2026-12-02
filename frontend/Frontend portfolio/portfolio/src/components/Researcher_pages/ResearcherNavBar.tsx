@@ -3,6 +3,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { TfiWorld } from "react-icons/tfi";
 import { FaChevronDown } from "react-icons/fa6";
+import { useRouter } from 'next/navigation';
+import { API_ENDPOINTS } from '@/lib/api';
+import { markSignedOut } from '@/lib/authFetch';
 import { useLanguage } from '@/hooks/useLanguage';
 import { t } from '@/locales/translations';
 
@@ -10,6 +13,7 @@ const sections = ["dashboard"];
 
 export default function Navbar({ admin = false }: { admin?: boolean }) {
   const { language, setLanguage } = useLanguage();
+  const router = useRouter();
 
   const [active, setActive] = useState("home");
   const [scrolled, setScrolled] = useState(false);
@@ -83,6 +87,18 @@ export default function Navbar({ admin = false }: { admin?: boolean }) {
     setLangOpen(false);
   };
 
+  const handleLogout = async () => {
+    try {
+      // Le serveur lit le cookie de session, révoque le jeton et efface les cookies.
+      await fetch(API_ENDPOINTS.logout, { method: 'POST' });
+    } catch (error) {
+      console.error('Erreur lors de la déconnexion:', error);
+    } finally {
+      markSignedOut();
+      router.push('/auth/login');
+    }
+  };
+
   return (
     <nav
       className={`sticky top-0 z-50 bg-white transition-shadow ${
@@ -135,6 +151,7 @@ export default function Navbar({ admin = false }: { admin?: boolean }) {
           ))}
         </div>
 
+        <div className="flex items-center gap-4">
         {/* LANGUAGE DROPDOWN */}
         <div ref={menuRef} className="relative block">
           <button
@@ -165,6 +182,16 @@ export default function Navbar({ admin = false }: { admin?: boolean }) {
               ))}
             </div>
           )}
+        </div>
+
+        {/* LOGOUT */}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600 transition text-sm"
+        >
+          {t('logout', language)}
+        </button>
         </div>
       </div>
     </nav>
