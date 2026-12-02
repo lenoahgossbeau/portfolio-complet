@@ -99,7 +99,7 @@ Le site est disponible sur http://localhost:3000. Par défaut, il appelle l'API 
 | `FRONTEND_URL` | Adresse publique du site (liens des e-mails, origines autorisées) |
 | `COOKIE_SECURE`, `COOKIE_SAMESITE` | `false` / `lax` en local ; `true` / `none` en production si le site et l'API sont sur deux domaines |
 | `PAYMENT_MODE` | `demo` pour activer le paiement simulé en production (désactivé par défaut hors local) |
-| `PREMIUM_PRICE_XAF` | Montant minimum accepté pour l'abonnement PREMIUM (1000 par défaut) |
+| `PREMIUM_PRICE_XAF` | Prix mensuel de l'abonnement PREMIUM, imposé par le serveur (5000 par défaut) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Utilisées uniquement par `scripts/insert_admin.py` |
 
 Pour générer une clé secrète :

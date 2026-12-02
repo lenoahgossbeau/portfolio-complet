@@ -20,9 +20,8 @@ from routes.invoice import generate_invoice
 
 router = APIRouter(prefix="/payment", tags=["Payment"])
 
-# Prix minimum de l'abonnement PREMIUM (en XAF) et plafond d'un paiement.
-PREMIUM_PRICE_XAF = float(os.getenv("PREMIUM_PRICE_XAF", "1000"))
-MAX_PAYMENT_XAF = 1_000_000
+# Prix mensuel de l'abonnement PREMIUM (en XAF), fixé par le serveur.
+PREMIUM_PRICE_XAF = float(os.getenv("PREMIUM_PRICE_XAF", "5000"))
 
 
 def _demo_payments_enabled() -> bool:
@@ -55,14 +54,10 @@ def initiate_payment(
         )
 
     # 0. Validation du montant (jamais confiance au client)
-    if (
-        not math.isfinite(payment.amount)
-        or payment.amount < PREMIUM_PRICE_XAF
-        or payment.amount > MAX_PAYMENT_XAF
-    ):
+    if not math.isfinite(payment.amount) or payment.amount != PREMIUM_PRICE_XAF:
         raise HTTPException(
             status_code=400,
-            detail=f"Montant invalide (minimum {PREMIUM_PRICE_XAF:.0f} XAF).",
+            detail=f"Montant invalide : l'abonnement PREMIUM coûte {PREMIUM_PRICE_XAF:.0f} XAF.",
         )
 
     # 1. Validation de l'opérateur
