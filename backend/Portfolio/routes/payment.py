@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-import random
+import math
+import os
+import secrets
 from database import get_db
 from models.user import User
-from auth.jwt import get_current_user
+from auth.jwt import get_current_user, _is_production
 
 # ✅ IMPORTS POUR LA GESTION DES DATES ET DES MODÈLES
 from datetime import datetime, timedelta
@@ -18,6 +20,23 @@ from routes.invoice import generate_invoice
 
 router = APIRouter(prefix="/payment", tags=["Payment"])
 
+# Prix minimum de l'abonnement PREMIUM (en XAF) et plafond d'un paiement.
+PREMIUM_PRICE_XAF = float(os.getenv("PREMIUM_PRICE_XAF", "1000"))
+MAX_PAYMENT_XAF = 1_000_000
+
+
+def _demo_payments_enabled() -> bool:
+    """Le paiement est une SIMULATION : il valide toujours la transaction.
+
+    En local et en test, elle est active. En production, elle reste désactivée
+    tant que PAYMENT_MODE=demo n'est pas défini explicitement (sinon n'importe quel
+    utilisateur connecté obtiendrait un abonnement PREMIUM gratuit).
+    """
+    mode = os.getenv("PAYMENT_MODE", "").strip().lower()
+    if mode:
+        return mode == "demo"
+    return not _is_production()
+
 class PaymentRequest(BaseModel):
     operator: str   # "orange" ou "mtn"
     phone: str
@@ -29,17 +48,35 @@ def initiate_payment(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    if not _demo_payments_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="Le paiement en ligne n'est pas disponible pour le moment.",
+        )
+
+    # 0. Validation du montant (jamais confiance au client)
+    if (
+        not math.isfinite(payment.amount)
+        or payment.amount < PREMIUM_PRICE_XAF
+        or payment.amount > MAX_PAYMENT_XAF
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Montant invalide (minimum {PREMIUM_PRICE_XAF:.0f} XAF).",
+        )
+
     # 1. Validation de l'opérateur
     if payment.operator not in ["orange", "mtn"]:
         raise HTTPException(status_code=400, detail="Opérateur invalide. Choisissez 'orange' ou 'mtn'.")
 
     # 2. Validation simple du numéro de téléphone (Cameroun)
-    if not payment.phone.startswith("6") or len(payment.phone) != 9:
+    if not payment.phone.isascii() or not payment.phone.isdigit() \
+            or not payment.phone.startswith("6") or len(payment.phone) != 9:
         raise HTTPException(status_code=400, detail="Numéro de téléphone invalide (ex: 612345678).")
 
     # 3. Simulation d'un paiement réussi (toujours vrai ici)
     # En production : appel à l'API Orange Money / MTN Money ou Strapile
-    transaction_id = f"SIM_{current_user.id}_{random.randint(100000, 999999)}"
+    transaction_id = f"SIM_{current_user.id}_{secrets.token_hex(6).upper()}"
 
     # =================================================================
     # ✅ CRÉATION DU PAIEMENT + GESTION DE L'ABONNEMENT
@@ -51,6 +88,9 @@ def initiate_payment(
         .filter(Profile.user_id == current_user.id)
         .first()
     )
+
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profil introuvable")
 
     if profile:
         today = datetime.now()
@@ -248,7 +288,8 @@ def download_receipt(
     pdf = generate_invoice(
         payment,
         profile,
-        subscription
+        subscription,
+        email=current_user.email,
     )
 
     return Response(
