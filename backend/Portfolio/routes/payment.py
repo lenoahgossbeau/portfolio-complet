@@ -288,7 +288,8 @@ def download_receipt(
     pdf = generate_invoice(
         payment,
         profile,
-        subscription
+        subscription,
+        email=current_user.email,
     )
 
     return Response(

@@ -20,7 +20,8 @@ from datetime import datetime  # ✅ Ajout de l'import pour la date
 def generate_invoice(
     payment,
     profile,
-    subscription
+    subscription,
+    email=None,
 ):
     """
     Génère une facture PDF et retourne son contenu.
@@ -48,11 +49,11 @@ def generate_invoice(
         os.path.dirname(os.path.dirname(__file__)),
         "static",
         "img",
-        "logo.png"
+        "inchtechs_logo.jpeg"
     )
 
     if os.path.exists(logo_path):
-        logo = Image(logo_path, width=4*cm, height=4*cm, kind="proportional")
+        logo = Image(logo_path, width=6*cm, height=4*cm, kind="proportional")
         logo.hAlign = "CENTER"
         story.append(logo)
 
@@ -80,7 +81,7 @@ def generate_invoice(
         ["Reçu N°", f"REC-{payment.id:06d}"],
         ["Transaction", payment.transaction_id],
         ["Chercheur", f"{profile.first_name or ''} {profile.last_name or ''}".strip()],
-        ["Email", profile.email or "-"],
+        ["Email", profile.email or email or "-"],
         ["Téléphone", payment.phone],
         ["Paiement", payment.operator],
         ["Montant", f"{payment.amount:,.0f} FCFA".replace(",", " ")],

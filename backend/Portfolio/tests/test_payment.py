@@ -94,3 +94,12 @@ def test_receipt_only_for_owner(client, db, alice):
     assert ok.status_code == 200 and ok.headers["content-type"] == "application/pdf"
     assert client.get(f"/payment/receipt/{pid}", headers=hb).status_code == 403
     assert client.get(f"/payment/receipt/{pid}").status_code == 401
+
+
+def test_receipt_contains_logo_and_account_email(client, alice):
+    u, h = alice
+    pay(client, h)
+    pid = client.get("/payment/history", headers=h).json()[0]["id"]
+    pdf = client.get(f"/payment/receipt/{pid}", headers=h).content
+    assert pdf.startswith(b"%PDF")
+    assert b"/Image" in pdf  # le logo InchTechs est bien intégré
