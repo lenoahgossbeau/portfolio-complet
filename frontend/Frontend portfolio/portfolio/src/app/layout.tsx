@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/hooks/LanguageProvider";
 import { Toaster } from "react-hot-toast";
+import AuthFetchInit from "@/components/AuthFetchInit";
 
 const inter = Inter({
   variable: "--font-inter-sans",
@@ -75,6 +76,7 @@ export default function RootLayout({
     <html lang="fr">
       <body className={`${inter.className} antialiased`}>
         <LanguageProvider>
+          <AuthFetchInit />
           <Toaster
             position="top-right"
             toastOptions={{

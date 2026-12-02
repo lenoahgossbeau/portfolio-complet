@@ -15,7 +15,7 @@ from models.refresh_token import RefreshToken
 
 from auth.schemas import UserCreate, UserLogin, Token
 from auth.security import hash_password, verify_password
-from auth.jwt import create_access_token, create_refresh_token, decode_access_token, create_activation_token, get_current_user, COOKIE_SECURE, FRONTEND_URL
+from auth.jwt import create_access_token, create_refresh_token, decode_access_token, create_activation_token, get_current_user, set_auth_cookies, clear_auth_cookies, FRONTEND_URL
 
 router = APIRouter(
     prefix="/auth",
@@ -114,8 +114,7 @@ def register(user_data: UserCreate, request: Request, db: Session = Depends(get_
         "refresh_token": refresh_token,
         "token_type": "bearer"
     })
-    response.set_cookie("access_token", access_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
-    response.set_cookie("refresh_token", refresh_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    set_auth_cookies(response, access_token, refresh_token)
     return response
 
 
@@ -175,8 +174,7 @@ def login(user_data: UserLogin, request: Request, db: Session = Depends(get_db))
             "role": user.role
         }
     })
-    response.set_cookie("access_token", access_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
-    response.set_cookie("refresh_token", refresh_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    set_auth_cookies(response, access_token, refresh_token)
     return response
 
 
@@ -226,7 +224,7 @@ def refresh_token(request: Request, db: Session = Depends(get_db)):
         "access_token": new_access_token,
         "token_type": "bearer"
     })
-    response.set_cookie("access_token", new_access_token, httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    set_auth_cookies(response, new_access_token)
     return response
 
 
@@ -259,8 +257,7 @@ def logout(request: Request, db: Session = Depends(get_db)):
         db.commit()
 
     response = JSONResponse({"message": "Déconnecté ✅"})
-    response.delete_cookie("access_token")
-    response.delete_cookie("refresh_token")
+    clear_auth_cookies(response)
     return response
 
 

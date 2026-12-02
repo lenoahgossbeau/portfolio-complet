@@ -1,15 +1,14 @@
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from jose import JWTError
 
 from database import get_db
 from models.user import User
-from auth.jwt import decode_access_token, _user_id_from_access_payload, is_account_usable
+from auth.jwt import oauth2_scheme, decode_access_token, _user_id_from_access_payload, is_account_usable
 from models.audit import Audit
 
 # ================== AUTH SCHEMA ==================
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+# Même schéma que auth/jwt.py : en-tête Bearer ou cookie HttpOnly.
 
 # ================== UTILISATEUR COURANT ==================
 def get_current_user(

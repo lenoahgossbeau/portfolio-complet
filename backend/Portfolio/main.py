@@ -100,6 +100,7 @@ try:
         get_current_user_optional,
         get_required_secret,
         COOKIE_SECURE,
+        FRONTEND_URL,
     )
     from auth.dependencies import get_current_admin
 
@@ -146,6 +147,7 @@ try:
             "http://127.0.0.1:3000",
             "http://jean-dupont.localhost:3000",  # 👈 AJOUT ICI
             "https://portfolio-frontend-jlq1.onrender.com",
+            *([FRONTEND_URL] if FRONTEND_URL.startswith("https://") else []),
         ],
         allow_credentials=True,
         allow_methods=["*"],
