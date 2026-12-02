@@ -906,12 +906,6 @@ export default function UserManagement() {
                         )}
                       </option>
 
-                      <option value="user">
-                        {t(
-                          'user',
-                          language
-                        )}
-                      </option>
 
                     </select>
 
