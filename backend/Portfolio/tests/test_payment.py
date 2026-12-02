@@ -24,13 +24,13 @@ def alice(db):
 
 
 def pay(client, headers, **over):
-    body = {"operator": "orange", "phone": "612345678", "amount": 1000}
+    body = {"operator": "orange", "phone": "612345678", "amount": 5000}
     body.update(over)
     return client.post("/payment/initiate", json=body, headers=headers)
 
 
 def test_requires_login(client):
-    assert client.post("/payment/initiate", json={"operator": "orange", "phone": "612345678", "amount": 1000}).status_code == 401
+    assert client.post("/payment/initiate", json={"operator": "orange", "phone": "612345678", "amount": 5000}).status_code == 401
 
 
 def test_valid_payment_creates_premium(client, alice):
@@ -43,7 +43,7 @@ def test_valid_payment_creates_premium(client, alice):
     assert len(client.get("/payment/history", headers=h).json()) == 1
 
 
-@pytest.mark.parametrize("amount", [0, -5, 1, 999, 1_000_001])
+@pytest.mark.parametrize("amount", [0, -5, 1, 1000, 4999, 5001, 1_000_001])
 def test_amount_out_of_range_is_rejected(client, alice, amount):
     _, h = alice
     assert pay(client, h, amount=amount).status_code == 400

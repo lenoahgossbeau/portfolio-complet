@@ -45,6 +45,9 @@ type Payment = {
   status: 'success' | 'pending' | 'failed';
 };
 
+// Prix mensuel de l'abonnement PREMIUM (XAF). Le serveur impose le même montant.
+const PREMIUM_PRICE = 5000;
+
 const ResearcherDashboard: React.FC<Props> = ({
   admin = false,
   mode = "create",
@@ -57,7 +60,7 @@ const ResearcherDashboard: React.FC<Props> = ({
   // États pour le paiement
   const [operator, setOperator] = useState("orange");
   const [phone, setPhone] = useState("");
-  const [amount, setAmount] = useState(1000);
+  const [amount, setAmount] = useState(PREMIUM_PRICE);
   const [processing, setProcessing] = useState(false);
 
   const [loadingSubscription, setLoadingSubscription] = useState(true);
@@ -262,7 +265,7 @@ const ResearcherDashboard: React.FC<Props> = ({
       return;
     }
 
-    if (amount <= 0) {
+    if (amount !== PREMIUM_PRICE) {
       toast.error("Montant invalide");
       return;
     }
@@ -295,7 +298,7 @@ const ResearcherDashboard: React.FC<Props> = ({
           data.message || t("payment_started_success", language)
         );
         setPhone("");
-        setAmount(1000);
+        setAmount(PREMIUM_PRICE);
 
         // Recharger l'abonnement ET l'historique après paiement
         await loadSubscription();
@@ -435,7 +438,7 @@ const ResearcherDashboard: React.FC<Props> = ({
                     <li>✔ {t("priority_support", language)}</li>
                   </ul>
                   <div className="mt-6">
-                    <span className="text-4xl font-bold">5 000 FCFA</span>
+                    <span className="text-4xl font-bold">{PREMIUM_PRICE.toLocaleString("fr-FR")} FCFA</span>
                     <span className="ml-2 text-blue-100">
                       / {t("month", language).toLowerCase()}
                     </span>
@@ -508,7 +511,7 @@ const ResearcherDashboard: React.FC<Props> = ({
                     onClick={() => {
                       setOperator("orange");
                       setPhone("");
-                      setAmount(5000);
+                      setAmount(PREMIUM_PRICE);
                       setRenewMode(true);
                     }}
                   >
@@ -537,8 +540,9 @@ const ResearcherDashboard: React.FC<Props> = ({
                   <input
                     type="number"
                     value={amount}
-                    onChange={(e) => setAmount(Number(e.target.value))}
-                    className="w-full border rounded-lg p-3"
+                    readOnly
+                    aria-label="Montant (FCFA)"
+                    className="w-full border rounded-lg p-3 bg-gray-100 text-gray-600 cursor-not-allowed"
                   />
 
                   <button
