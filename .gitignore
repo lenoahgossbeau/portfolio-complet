@@ -40,3 +40,17 @@ backend/Portfolio/query
 frontend/Frontend portfolio/portfolio/test-import/
 frontend/Frontend portfolio/portfolio/test_publications.json
 frontend/Frontend portfolio/portfolio/src/components/Admin_pages/*.backup
+
+# Fichiers personnels / générés (ne jamais versionner)
+*.sql
+token.txt
+htmlcov/
+.coverage
+coverage.json
+.pytest_cache/
+*.backup
+.vscode/settings.json
+pyvenv.cfg
+backend/Portfolio/uploads/*
+!backend/Portfolio/uploads/.gitkeep
+backend/Portfolio/z_*.html
