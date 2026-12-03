@@ -7,7 +7,7 @@ distinctions et médias, avec un espace d'administration pour gérer les comptes
 - **Backend** : FastAPI, SQLAlchemy, Alembic
 - **Base de données** : PostgreSQL 16
 - **E-mails** : Brevo (activation de compte, réinitialisation du mot de passe)
-- **Hébergement visé** : Render
+- **Déploiement** : l'application n'est pas hébergée pour le moment ; une configuration pour Render est fournie dans `backend/Portfolio/render.yaml`
 
 ## Structure du dépôt
 
@@ -130,15 +130,15 @@ python -m pytest tests -q
 
 Quelques tests anciens (liés à PostgreSQL et au limiteur de débit) échouent encore et restent à corriger.
 
-## Déploiement sur Render
+## Déploiement (si vous hébergez l'application)
 
-Le fichier `backend/Portfolio/render.yaml` décrit le service de l'API. Avant la mise en ligne :
+Le fichier `backend/Portfolio/render.yaml` décrit le service de l'API pour Render ; une autre plateforme convient aussi. Avant la mise en ligne :
 
 1. Définir `SECRET_KEY`, `SESSION_SECRET_KEY`, `DATABASE_URL`, `FRONTEND_URL` et `BREVO_API_KEY`.
 2. Pour un site et une API sur deux domaines : `COOKIE_SECURE=true` et `COOKIE_SAMESITE=none`.
 3. Exécuter `alembic upgrade head` sur la base de production.
 4. Créer l'administrateur avec `scripts/insert_admin.py`, puis supprimer tout compte de test.
-5. Mettre à jour Next.js vers la dernière version corrigée.
+5. Côté frontend, définir `NEXT_PUBLIC_API_URL` avec l'adresse de votre API. Sans cette variable, le site utilise par défaut l'API de démonstration codée dans `src/lib/api.ts`, qui n'est plus la vôtre.
 
 ## Auteur
 
