@@ -547,31 +547,31 @@ try:
     def home(request: Request, current_user=Depends(get_current_user_optional)):
         ctx = base_context(request, current_user)
         ctx["page_title"] = ctx["t"]["home_title"]
-        return templates.TemplateResponse("home.html", ctx)
+        return templates.TemplateResponse(request, "home.html", ctx)
 
     @app.get("/about", response_class=HTMLResponse)
     def about(request: Request, current_user=Depends(get_current_user_optional)):
         ctx = base_context(request, current_user)
         ctx["page_title"] = ctx["t"]["nav_about"]
-        return templates.TemplateResponse("about.html", ctx)
+        return templates.TemplateResponse(request, "about.html", ctx)
 
     @app.get("/contact", response_class=HTMLResponse)
     def contact_page(request: Request, current_user=Depends(get_current_user_optional)):
         ctx = base_context(request, current_user)
         ctx["page_title"] = ctx["t"]["nav_contact"]
-        return templates.TemplateResponse("contact.html", ctx)
+        return templates.TemplateResponse(request, "contact.html", ctx)
 
     @app.get("/legal", response_class=HTMLResponse)
     def legal(request: Request, current_user=Depends(get_current_user_optional)):
         ctx = base_context(request, current_user)
         ctx["page_title"] = ctx["t"]["nav_legal"]
-        return templates.TemplateResponse("legal.html", ctx)
+        return templates.TemplateResponse(request, "legal.html", ctx)
 
     @app.get("/privacy", response_class=HTMLResponse)
     def privacy(request: Request, current_user=Depends(get_current_user_optional)):
         ctx = base_context(request, current_user)
         ctx["page_title"] = ctx["t"]["nav_privacy"]
-        return templates.TemplateResponse("privacy.html", ctx)
+        return templates.TemplateResponse(request, "privacy.html", ctx)
 
     # ===================== CONTACT =====================
     @app.post("/contact")
@@ -654,7 +654,7 @@ try:
             return RedirectResponse("/", status_code=302)
         ctx = base_context(request, current_user)
         ctx["page_title"] = "Connexion"
-        return templates.TemplateResponse("auth/login.html", ctx)
+        return templates.TemplateResponse(request, "auth/login.html", ctx)
 
     # ===================== LOGIN API (POST) - Compatibilité =====================
     @app.post("/login")
@@ -734,7 +734,7 @@ try:
         ctx["messages"] = messages
         ctx["page_title"] = ctx["t"]["messages_title"]
         ctx["message_sent"] = request.query_params.get("sent") == "1"
-        return templates.TemplateResponse("messages.html", ctx)
+        return templates.TemplateResponse(request, "messages.html", ctx)
 
     # ===================== PORTFOLIO =====================
     @app.get("/portfolio", response_class=HTMLResponse)
@@ -753,7 +753,7 @@ try:
         ctx["projects"] = projects
         ctx["page_title"] = ctx["t"]["portfolio_title"]
         ctx["comment_success"] = request.query_params.get("success") == "1"
-        return templates.TemplateResponse("portfolio.html", ctx)
+        return templates.TemplateResponse(request, "portfolio.html", ctx)
 
     @app.post("/portfolio/comment")
     def portfolio_comment(
@@ -795,7 +795,7 @@ try:
         ctx = base_context(request, current_user)
         ctx["academic_career"] = academic_career
         ctx["page_title"] = ctx["t"]["academic_title"]
-        return templates.TemplateResponse("academic_career.html", ctx)
+        return templates.TemplateResponse(request, "academic_career.html", ctx)
 
     # ===================== PUBLICATIONS =====================
     @app.get("/publications", response_class=HTMLResponse)
@@ -828,7 +828,7 @@ try:
         ctx = base_context(request, current_user)
         ctx["distinctions"] = distinctions
         ctx["page_title"] = ctx["t"]["distinctions_title"]
-        return templates.TemplateResponse("distinctions.html", ctx)
+        return templates.TemplateResponse(request, "distinctions.html", ctx)
 
     # ===================== COURS =====================
     @app.get("/cours", response_class=HTMLResponse)
@@ -837,7 +837,7 @@ try:
         ctx = base_context(request, current_user)
         ctx["cours"] = cours_list
         ctx["page_title"] = "Cours"
-        return templates.TemplateResponse("cours.html", ctx)
+        return templates.TemplateResponse(request, "cours.html", ctx)
 
     # ===================== MEDIA ARTEFACTS =====================
     @app.get("/media", response_class=HTMLResponse)
@@ -846,7 +846,7 @@ try:
         ctx = base_context(request, current_user)
         ctx["media"] = media
         ctx["page_title"] = "Médias"
-        return templates.TemplateResponse("media.html", ctx)
+        return templates.TemplateResponse(request, "media.html", ctx)
 
     # ===================== HEALTH CHECK =====================
     @app.get("/health")
