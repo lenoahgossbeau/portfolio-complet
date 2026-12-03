@@ -212,9 +212,77 @@ try:
         return response
 
     # ===================== RATE LIMIT =====================
-    RATE_LIMIT = 300
+    # Limite générale par adresse IP, et limite plus stricte sur les routes d'authentification
+    # (connexion, inscription, mot de passe oublié) pour freiner les attaques par essais répétés.
     WINDOW = 60
     requests_counter = defaultdict(list)
+    AUTH_RATE_PATHS = {
+        "/auth/login",
+        "/auth/register",
+        "/auth/forgot-password",
+        "/auth/reset-password",
+    }
+
+    def _rate_limit() -> int:
+        return int(os.getenv("RATE_LIMIT_PER_MINUTE", "300"))
+
+    def _auth_rate_limit() -> int:
+        # Pendant les tests, la suite complète se connecte souvent depuis la même adresse.
+        return int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE", "1000" if TEST_MODE else "10"))
+
+    def _client_ip(request: Request) -> str:
+        """Adresse IP du client.
+
+        L'en-tête X-Forwarded-For peut être falsifié par n'importe quel visiteur : on ne le
+        lit que derrière un proxy de confiance (TRUSTED_PROXY_HOPS = nombre de proxys, par
+        exemple 1 sur Render). On prend alors l'adresse ajoutée par ce proxy, pas celle
+        envoyée par le client.
+        """
+        direct = request.client.host if request.client else "unknown"
+        hops = int(os.getenv("TRUSTED_PROXY_HOPS", "0"))
+        if hops > 0:
+            forwarded = [
+                part.strip()
+                for part in request.headers.get("X-Forwarded-For", "").split(",")
+                if part.strip()
+            ]
+            if len(forwarded) >= hops:
+                return forwarded[-hops]
+        return direct
+
+    def _count_hit(key: str, limit: int, now: float) -> bool:
+        """Enregistre une requête. Renvoie False si la limite est atteinte."""
+        recent = [t for t in requests_counter.get(key, []) if now - t < WINDOW]
+        if len(recent) >= limit:
+            requests_counter[key] = recent
+            return False
+        recent.append(now)
+        requests_counter[key] = recent
+        return True
+
+    def _purge_expired(now: float) -> None:
+        """Évite que le compteur grossisse sans limite."""
+        if len(requests_counter) < 10_000:
+            return
+        for key in list(requests_counter):
+            if not any(now - t < WINDOW for t in requests_counter[key]):
+                del requests_counter[key]
+
+    def _too_many(limit: int, now: float) -> JSONResponse:
+        return JSONResponse(
+            status_code=429,
+            content={
+                "error": "Trop de requêtes",
+                "message": f"Limite de {limit} requêtes par {WINDOW} secondes atteinte",
+                "retry_after": WINDOW,
+            },
+            headers={
+                "Retry-After": str(WINDOW),
+                "X-RateLimit-Limit": str(limit),
+                "X-RateLimit-Remaining": "0",
+                "X-RateLimit-Reset": str(int(now + WINDOW)),
+            },
+        )
 
     if TEST_MODE:
         # Route disponible uniquement pendant les tests : jamais exposée en production.
@@ -226,15 +294,11 @@ try:
 
     @app.middleware("http")
     async def rate_limiter(request: Request, call_next):
-        # -------------------------------------------------
-        # 1. Ignorer les requêtes OPTIONS (CORS preflight)
-        # -------------------------------------------------
+        # Les requêtes OPTIONS (CORS preflight) ne comptent pas.
         if request.method == "OPTIONS":
             return await call_next(request)
 
-        # -------------------------------------------------
-        # 2. Paths publics (exemptés)
-        # -------------------------------------------------
+        # Pages publiques exemptées.
         public_paths = [
             "/", "/about", "/contact", "/legal", "/privacy",
             "/portfolio", "/publications", "/distinctions",
@@ -243,76 +307,30 @@ try:
             "/sitemap.xml", "/favicon.ico", "/api/info",
             "/test/reset-rate-limiter"
         ]
-
         if request.url.path in public_paths:
             return await call_next(request)
 
-        # -------------------------------------------------
-        # 3. Identification du client
-        # -------------------------------------------------
-        ip = request.headers.get(
-            "X-Forwarded-For",
-            request.client.host if request.client else "unknown"
-        )
-
-        # -------------------------------------------------
-        # 4. Nettoyage des anciennes requêtes
-        # -------------------------------------------------
+        ip = _client_ip(request)
         now = time.time()
+        _purge_expired(now)
 
-        if ip in requests_counter:
-            requests_counter[ip] = [
-                timestamp
-                for timestamp in requests_counter[ip]
-                if now - timestamp < WINDOW
-            ]
+        # Limite stricte sur les routes d'authentification.
+        if request.method == "POST" and request.url.path in AUTH_RATE_PATHS:
+            auth_limit = _auth_rate_limit()
+            if not _count_hit(f"auth:{ip}", auth_limit, now):
+                return _too_many(auth_limit, now)
 
-        # -------------------------------------------------
-        # 5. Vérification de la limite
-        # -------------------------------------------------
-        if len(requests_counter.get(ip, [])) >= RATE_LIMIT:
-            return JSONResponse(
-                status_code=429,
-                content={
-                    "error": "Trop de requêtes",
-                    "message": (
-                        f"Limite de {RATE_LIMIT} requêtes "
-                        f"par {WINDOW} secondes atteinte"
-                    ),
-                    "retry_after": WINDOW,
-                },
-                headers={
-                    "Retry-After": str(WINDOW),
-                    "X-RateLimit-Limit": str(RATE_LIMIT),
-                    "X-RateLimit-Remaining": "0",
-                    "X-RateLimit-Reset": str(int(now + WINDOW)),
-                },
-            )
+        # Limite générale.
+        limit = _rate_limit()
+        if not _count_hit(ip, limit, now):
+            return _too_many(limit, now)
 
-        # -------------------------------------------------
-        # 6. Enregistrer la requête
-        # -------------------------------------------------
-        requests_counter.setdefault(ip, []).append(now)
-
-        # -------------------------------------------------
-        # 7. Exécuter la requête
-        # -------------------------------------------------
         response = await call_next(request)
 
-        # -------------------------------------------------
-        # 8. Headers informatifs
-        # -------------------------------------------------
-        remaining = max(
-            0,
-            RATE_LIMIT - len(requests_counter.get(ip, []))
-        )
-
-        response.headers["X-RateLimit-Limit"] = str(RATE_LIMIT)
+        remaining = max(0, limit - len(requests_counter.get(ip, [])))
+        response.headers["X-RateLimit-Limit"] = str(limit)
         response.headers["X-RateLimit-Remaining"] = str(remaining)
-        response.headers["X-RateLimit-Reset"] = str(
-            int(now + WINDOW)
-        )
-
+        response.headers["X-RateLimit-Reset"] = str(int(now + WINDOW))
         return response
 
     # ===================== ROUTERS =====================
@@ -349,39 +367,40 @@ try:
     print("✅ Routeur CV chargé")
 
     # ===================== ROUTES DE TEST POUR LE RATE LIMITER =====================
-    @app.get("/api/test-rate-limiter")
-    @app.get("/api/test-rate-limiter-{suffix}")
-    async def test_rate_limiter_route():
-        return {"message": "Route de test"}
+    if TEST_MODE:
+        @app.get("/api/test-rate-limiter")
+        @app.get("/api/test-rate-limiter-{suffix}")
+        async def test_rate_limiter_route():
+            return {"message": "Route de test"}
 
-    @app.get("/api/test-error-message")
-    @app.get("/api/test-error-message-{suffix}")
-    async def test_error_message_route():
-        return {"message": "Route de test"}
+        @app.get("/api/test-error-message")
+        @app.get("/api/test-error-message-{suffix}")
+        async def test_error_message_route():
+            return {"message": "Route de test"}
 
-    @app.get("/api/test-headers")
-    async def test_headers_route():
-        return {"message": "Route de test"}
+        @app.get("/api/test-headers")
+        async def test_headers_route():
+            return {"message": "Route de test"}
 
-    @app.get("/api/test1-{suffix}")
-    @app.get("/api/test2-{suffix}")
-    @app.get("/api/test3-{suffix}")
-    @app.get("/api/test4-{suffix}")
-    async def test_shared_counter_routes():
-        return {"message": "Route de test"}
+        @app.get("/api/test1-{suffix}")
+        @app.get("/api/test2-{suffix}")
+        @app.get("/api/test3-{suffix}")
+        @app.get("/api/test4-{suffix}")
+        async def test_shared_counter_routes():
+            return {"message": "Route de test"}
 
-    @app.get("/api/extra-{suffix}")
-    async def test_extra_route():
-        return {"message": "Route de test"}
+        @app.get("/api/extra-{suffix}")
+        async def test_extra_route():
+            return {"message": "Route de test"}
 
-    @app.get("/api/final-test")
-    async def test_final_route():
-        return {"message": "Route de test"}
+        @app.get("/api/final-test")
+        async def test_final_route():
+            return {"message": "Route de test"}
 
-    @app.get("/api/test-reset")
-    @app.get("/api/test-reset-{suffix}")
-    async def test_reset_route():
-        return {"message": "Route de test"}
+        @app.get("/api/test-reset")
+        @app.get("/api/test-reset-{suffix}")
+        async def test_reset_route():
+            return {"message": "Route de test"}
 
     @app.get("/api/test-ip")
     @app.get("/api/test-ip-{suffix}")

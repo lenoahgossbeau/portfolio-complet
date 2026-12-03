@@ -7,8 +7,7 @@ from models.audit import Audit
 from auth import security
 import jwt
 
-SECRET_KEY = os.getenv("SECRET_KEY", "your-super-secret-key-for-testing-123")
-ALGORITHM = os.getenv("ALGORITHM", "HS256")
+from auth.jwt import SECRET_KEY, ALGORITHM  # mêmes valeurs que l'application
 
 
 # ===================== HELPERS =====================
@@ -17,7 +16,7 @@ def make_token(user_id: int, role: str, expired: bool = False) -> str:
     exp = datetime.now(timezone.utc) + (
         timedelta(seconds=-1) if expired else timedelta(minutes=60)
     )
-    data = {"sub": str(user_id), "role": role, "exp": exp}
+    data = {"sub": str(user_id), "role": role, "type": "access", "exp": exp}
     return jwt.encode(data, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -26,7 +25,8 @@ def make_user(db, email="user@test.com", role="researcher", status="active") -> 
         email=email,
         password=security.hash_password("Test1234!"),
         role=role,
-        status=status
+        status=status,
+        is_active=True,
     )
     db.add(user)
     db.commit()
@@ -165,7 +165,7 @@ class TestGetCurrentAdmin:
         if response.status_code == 403:
             audit = db.query(Audit).filter(
                 Audit.user_id == user.id,
-                Audit.action_description.contains("non autorisée")
+                Audit.action_description.contains("non autorisé")
             ).first()
             
             assert audit is not None, "Aucun audit créé pour la tentative non autorisée"
