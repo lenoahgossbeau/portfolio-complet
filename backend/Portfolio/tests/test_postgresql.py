@@ -8,6 +8,8 @@ Tests PostgreSQL réels :
 from sqlalchemy import create_engine, text
 import os
 
+import pytest
+
 # ⚠️ Utilise la vraie DB PostgreSQL (pas SQLite)
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -15,6 +17,23 @@ DATABASE_URL = os.getenv(
 )
 
 engine = create_engine(DATABASE_URL)
+
+
+def _postgresql_disponible() -> bool:
+    """Ces tests exigent un vrai PostgreSQL : on les ignore s'il est absent."""
+    if engine.dialect.name != "postgresql":
+        return False
+    try:
+        with engine.connect():
+            return True
+    except Exception:
+        return False
+
+
+pytestmark = pytest.mark.skipif(
+    not _postgresql_disponible(),
+    reason="PostgreSQL réel non disponible (définir DATABASE_URL vers une base PostgreSQL)",
+)
 
 
 def test_postgresql_connection():
