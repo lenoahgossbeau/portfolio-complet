@@ -59,7 +59,7 @@ def list_sessions(db: Session = Depends(get_db)):
 # ======================
 @admin_router.get("/sessions/page", response_class=HTMLResponse, dependencies=[Depends(require_role("admin", "super_admin"))])
 def sessions_page(request: Request, current_user: User = Depends(get_current_user)):
-    return templates.TemplateResponse("sessions.html", {
+    return templates.TemplateResponse(request, "sessions.html", {
         "request": request,
         "current_user": current_user
     })
@@ -98,7 +98,7 @@ def audit_stats(db: Session = Depends(get_db)):
 # ======================
 @admin_router.get("/audit-stats/page", response_class=HTMLResponse, dependencies=[Depends(require_role("researcher", "admin", "super_admin"))])
 def audit_stats_page(request: Request, current_user: User = Depends(get_current_user)):
-    return templates.TemplateResponse("audit_stats.html", {
+    return templates.TemplateResponse(request, "audit_stats.html", {
         "request": request,
         "current_user": current_user
     })
@@ -113,7 +113,7 @@ def dashboard_page(request: Request, db: Session = Depends(get_db), current_user
     active_sessions = db.query(RefreshToken).filter(RefreshToken.revoked == False).count()
     total_audits = db.query(Audit).count()
 
-    return templates.TemplateResponse("dashboard.html", {
+    return templates.TemplateResponse(request, "dashboard.html", {
         "request": request,
         "current_user": current_user,
         "total_users": total_users,
