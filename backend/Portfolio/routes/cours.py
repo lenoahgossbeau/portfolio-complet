@@ -3,6 +3,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from database import get_db
+from auth.jwt import get_current_user
+from auth.ownership import ensure_can_edit_profile
+from models.user import User
 from models.cours import Cours  # IMPORTANT: import spécifique
 from schemas.cours import CoursCreate, CoursRead, CoursUpdate
 
@@ -10,7 +13,12 @@ router = APIRouter(prefix="/cours", tags=["Cours"])
 
 # CREATE
 @router.post("/", response_model=CoursRead)
-def create_cours(cours: CoursCreate, db: Session = Depends(get_db)):
+def create_cours(
+    cours: CoursCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ensure_can_edit_profile(db, current_user, cours.profile_id)
     # CORRECTION: Remplacez .dict() par .model_dump()
     new_cours = Cours(**cours.model_dump())
     db.add(new_cours)
@@ -34,14 +42,24 @@ def read_cours(id: int, db: Session = Depends(get_db)):
 
 # UPDATE
 @router.put("/{id}", response_model=CoursRead)
-def update_cours(id: int, cours: CoursUpdate, db: Session = Depends(get_db)):
+def update_cours(
+    id: int,
+    cours: CoursUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     # CORRECTION: Utilisez filter().first() au lieu de .get()
     db_cours = db.query(Cours).filter(Cours.id == id).first()
     if not db_cours:
         raise HTTPException(status_code=404, detail="Cours non trouvé")
     
+    ensure_can_edit_profile(db, current_user, db_cours.profile_id)
+
     # CORRECTION: Remplacez .dict() par .model_dump()
     update_data = cours.model_dump(exclude_unset=True)
+    # Déplacer un cours vers un autre profil exige aussi d'en être propriétaire.
+    if update_data.get("profile_id") is not None:
+        ensure_can_edit_profile(db, current_user, update_data["profile_id"])
     for key, value in update_data.items():
         setattr(db_cours, key, value)
     
@@ -51,12 +69,18 @@ def update_cours(id: int, cours: CoursUpdate, db: Session = Depends(get_db)):
 
 # DELETE
 @router.delete("/{id}")
-def delete_cours(id: int, db: Session = Depends(get_db)):
+def delete_cours(
+    id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     # CORRECTION: Utilisez filter().first() au lieu de .get()
     db_cours = db.query(Cours).filter(Cours.id == id).first()
     if not db_cours:
         raise HTTPException(status_code=404, detail="Cours non trouvé")
     
+    ensure_can_edit_profile(db, current_user, db_cours.profile_id)
+
     db.delete(db_cours)
     db.commit()
     return {"message": "Cours supprimé"}

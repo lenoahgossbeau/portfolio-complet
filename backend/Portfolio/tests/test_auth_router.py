@@ -74,7 +74,8 @@ class TestRegister:
         user = db.query(User).filter(User.email == "dbcheck@test.com").first()
         assert user is not None
         assert user.role == "researcher"
-        assert user.status == "active"
+        # Un compte créé par inscription reste inactif jusqu'à l'activation par e-mail.
+        assert user.status in ("inactive", "pending")
 
     def test_register_duplicate_email_returns_400(self, client, db):
         """Email déjà utilisé → 400"""

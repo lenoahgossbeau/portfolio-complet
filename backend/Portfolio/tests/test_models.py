@@ -112,7 +112,8 @@ def test_publication_model_conforme(db):
     
     # ✅ Vérifier absence des anciens champs
     assert not hasattr(publication, 'abstract'), "❌ 'abstract' ne doit pas exister"
-    assert not hasattr(publication, 'description'), "❌ 'description' ne doit pas exister"
+    # La colonne 'description' a été ajoutée aux publications (migration 09a321580ea6).
+    assert hasattr(publication, 'description')
     assert not hasattr(publication, 'date'), "❌ 'date' doit être remplacé par 'year'"
     
     print("✅ Test Publication model: PASSED (100% conforme)")
@@ -283,7 +284,7 @@ def test_conformite_complete():
             "title": hasattr(Publication, 'title'),
             "coauthor": hasattr(Publication, 'coauthor'),
             "abstract": not hasattr(Publication, 'abstract'),
-            "description": not hasattr(Publication, 'description'),
+            "description": hasattr(Publication, 'description'),
             "date": not hasattr(Publication, 'date'),
         },
         "Project": {

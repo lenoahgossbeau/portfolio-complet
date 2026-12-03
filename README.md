@@ -98,6 +98,9 @@ Le site est disponible sur http://localhost:3000. Par défaut, il appelle l'API 
 | `BREVO_API_KEY` | Clé de l'API d'envoi d'e-mails |
 | `FRONTEND_URL` | Adresse publique du site (liens des e-mails, origines autorisées) |
 | `COOKIE_SECURE`, `COOKIE_SAMESITE` | `false` / `lax` en local ; `true` / `none` en production si le site et l'API sont sur deux domaines |
+| `RATE_LIMIT_PER_MINUTE` | Requêtes autorisées par minute et par adresse IP (300 par défaut) |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | Requêtes de connexion, inscription et mot de passe oublié par minute et par IP (10 par défaut) |
+| `TRUSTED_PROXY_HOPS` | Nombre de proxys de confiance devant l'API (0 par défaut ; 1 sur Render) |
 | `PAYMENT_MODE` | `demo` pour activer le paiement simulé en production (désactivé par défaut hors local) |
 | `PREMIUM_PRICE_XAF` | Prix mensuel de l'abonnement PREMIUM, imposé par le serveur (5000 par défaut) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Utilisées uniquement par `scripts/insert_admin.py` |

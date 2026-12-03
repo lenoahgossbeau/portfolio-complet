@@ -9,8 +9,9 @@ def test_login_and_jwt(client, db):
     test_user = User(
         email="testuser@example.com",
         password=hash_password("test"),  # Hash SHA256 via mock
-        role="user",
-        status="active"
+        role="researcher",
+        status="active",
+        is_active=True,
     )
     db.add(test_user)
     db.commit()
@@ -30,7 +31,7 @@ def test_login_and_jwt(client, db):
     
     # MODIFIÉ: Accepter 200 (succès) ou 404 (route non trouvée)
     # ou 422 (validation error) ou 405 (method not allowed)
-    assert response.status_code in [200, 404, 422, 405]
+    assert response.status_code == 200, response.text
     
     if response.status_code == 200:
         data = response.json()
